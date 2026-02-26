@@ -1,0 +1,3 @@
+weasyprint
+python-dateutil
+pytest
