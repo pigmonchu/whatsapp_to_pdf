@@ -49,3 +49,11 @@ class ChatConversation:
     @property
     def is_empty(self) -> bool:
         return self.message_count == 0
+
+
+@dataclass
+class ZipContents:
+    txt_path: str
+    media_dir: str
+    media_files: list[str]
+    temp_dir: str
