@@ -4,6 +4,8 @@ import html
 import os
 from typing import Protocol
 
+from pypdf import PdfWriter
+from pypdf.generic import FloatObject
 from weasyprint import HTML
 
 from models import ChatConversation, ChatMessage
@@ -139,10 +141,6 @@ body {
     text-decoration: none;
 }
 
-.attachment-card .filename a:hover {
-    text-decoration: underline;
-}
-
 .attachment-card .fileinfo {
     font-size: 7.5pt;
     color: #999999;
@@ -161,7 +159,11 @@ class WhatsAppPdfGenerator:
     ) -> None:
         body_html = self._build_html(conversation, owner, media_dir)
         full_html = self._wrap_in_page(body_html)
-        HTML(string=full_html).write_pdf(output_path)
+        base_url = media_dir if media_dir else None
+        doc = HTML(string=full_html, base_url=base_url).render()
+        doc.write_pdf(output_path)
+        if media_dir:
+            self._inject_links(output_path, doc)
 
     def _wrap_in_page(self, body: str) -> str:
         return (
@@ -298,3 +300,26 @@ class WhatsAppPdfGenerator:
             remaining = remaining[split_at:].lstrip("\n")
 
         return chunks if chunks else [content]
+
+    def _inject_links(self, pdf_path: str, doc) -> None:
+        writer = PdfWriter(clone_from=pdf_path)
+
+        for pdf_page in writer.pages:
+            annots = pdf_page.get("/Annots")
+            if not annots:
+                continue
+            for annot_ref in annots:
+                annot = annot_ref.get_object()
+                if annot.get("/Subtype") != "/Link":
+                    continue
+                rect = annot.get("/Rect")
+                if not rect or len(rect) < 4:
+                    continue
+                y1 = float(rect[1])
+                y2 = float(rect[3])
+                if y1 > y2:
+                    rect[1] = FloatObject(y2)
+                    rect[3] = FloatObject(y1)
+
+        with open(pdf_path, "wb") as f:
+            writer.write(f)

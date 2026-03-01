@@ -125,3 +125,27 @@ class TestAttachmentLinkGeneration:
         html_out = generator._build_html(conversation, "Ana")
         assert '<a href=' not in html_out
         assert "📎" in html_out
+
+    def test_pdf_contains_clickable_link(self, tmp_path):
+        media_file = tmp_path / "PHOTO.jpg"
+        media_file.write_text("fake image")
+
+        conversation = ChatConversation(
+            messages=(
+                ChatMessage(
+                    timestamp=datetime(2026, 1, 15, 10, 30),
+                    author="Ana",
+                    content="PHOTO.jpg",
+                    attachment_name="PHOTO.jpg",
+                ),
+            ),
+            participants=("Ana",),
+        )
+        output_path = str(tmp_path / "test.pdf")
+        generator = WhatsAppPdfGenerator()
+        generator.generate(conversation, "Ana", output_path, str(tmp_path))
+
+        with open(output_path, "rb") as f:
+            pdf_bytes = f.read()
+        assert b"/Annot" in pdf_bytes
+        assert b"/URI" in pdf_bytes
