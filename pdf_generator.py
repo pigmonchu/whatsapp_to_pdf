@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import os
 from typing import Protocol
 
 from weasyprint import HTML
@@ -10,7 +11,8 @@ from models import ChatConversation, ChatMessage
 
 class PdfGenerator(Protocol):
     def generate(
-        self, conversation: ChatConversation, owner: str, output_path: str
+        self, conversation: ChatConversation, owner: str, output_path: str,
+        media_dir: str = "",
     ) -> None: ...
 
 
@@ -132,6 +134,15 @@ body {
     color: #111111;
 }
 
+.attachment-card .filename a {
+    color: #075E54;
+    text-decoration: none;
+}
+
+.attachment-card .filename a:hover {
+    text-decoration: underline;
+}
+
 .attachment-card .fileinfo {
     font-size: 7.5pt;
     color: #999999;
@@ -145,9 +156,10 @@ _MAX_CHARS_PER_BUBBLE = 3000
 class WhatsAppPdfGenerator:
 
     def generate(
-        self, conversation: ChatConversation, owner: str, output_path: str
+        self, conversation: ChatConversation, owner: str, output_path: str,
+        media_dir: str = "",
     ) -> None:
-        body_html = self._build_html(conversation, owner)
+        body_html = self._build_html(conversation, owner, media_dir)
         full_html = self._wrap_in_page(body_html)
         HTML(string=full_html).write_pdf(output_path)
 
@@ -161,7 +173,9 @@ class WhatsAppPdfGenerator:
             "</body></html>"
         )
 
-    def _build_html(self, conversation: ChatConversation, owner: str) -> str:
+    def _build_html(
+        self, conversation: ChatConversation, owner: str, media_dir: str = "",
+    ) -> str:
         parts: list[str] = []
         current_date_key: str | None = None
 
@@ -174,7 +188,9 @@ class WhatsAppPdfGenerator:
                 parts.append(self._system_message_html(message))
             elif message.has_attachment:
                 is_owner = message.author == owner
-                parts.append(self._attachment_bubble_html(message, is_owner))
+                parts.append(
+                    self._attachment_bubble_html(message, is_owner, media_dir)
+                )
             else:
                 is_owner = message.author == owner
                 bubbles = self._message_bubbles_html(message, is_owner)
@@ -227,12 +243,22 @@ class WhatsAppPdfGenerator:
         return bubbles
 
     def _attachment_bubble_html(
-        self, message: ChatMessage, is_owner: bool
+        self, message: ChatMessage, is_owner: bool, media_dir: str = "",
     ) -> str:
         side = "owner" if is_owner else "other"
         author = html.escape(message.author)
         filename = html.escape(message.attachment_name)
         time_str = html.escape(message.time_display)
+
+        if media_dir and os.path.isfile(
+            os.path.join(media_dir, message.attachment_name)
+        ):
+            filename_html = (
+                f'<a href="./{html.escape(message.attachment_name)}">'
+                f'📎 {filename}</a>'
+            )
+        else:
+            filename_html = f'📎 {filename}'
 
         info_html = ""
         if message.content != message.attachment_name:
@@ -244,7 +270,7 @@ class WhatsAppPdfGenerator:
             f'<div class="bubble {side}">'
             f'<div class="author">{author}</div>'
             f'<div class="attachment-card">'
-            f'<div class="filename">{filename}</div>'
+            f'<div class="filename">{filename_html}</div>'
             f'{info_html}'
             f'</div>'
             f'<div class="time">{time_str}</div>'

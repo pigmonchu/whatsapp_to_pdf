@@ -7,7 +7,8 @@ from models import ChatConversation
 
 class PdfGenerator(Protocol):
     def generate(
-        self, conversation: ChatConversation, owner: str, output_path: str
+        self, conversation: ChatConversation, owner: str, output_path: str,
+        media_dir: str = "",
     ) -> None: ...
 
 
