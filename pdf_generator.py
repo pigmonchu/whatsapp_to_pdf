@@ -256,7 +256,7 @@ class WhatsAppPdfGenerator:
             os.path.join(media_dir, message.attachment_name)
         ):
             filename_html = (
-                f'<a href="./{html.escape(message.attachment_name)}">'
+                f'<a href="./_multimedia/{html.escape(message.attachment_name)}">'
                 f'📎 {filename}</a>'
             )
         else:

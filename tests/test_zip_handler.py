@@ -93,7 +93,7 @@ class TestRepackage:
             names = zf.namelist()
             assert "chat.txt" in names
             assert "chat.pdf" in names
-            assert "PHOTO.jpg" in names
+            assert "_multimedia/PHOTO.jpg" in names
 
 
 class TestCleanup:

@@ -106,7 +106,7 @@ class TestAttachmentLinkGeneration:
         )
         generator = WhatsAppPdfGenerator()
         html_out = generator._build_html(conversation, "Ana", str(tmp_path))
-        assert '<a href="./PHOTO.jpg">' in html_out
+        assert '<a href="./_multimedia/PHOTO.jpg">' in html_out
         assert "📎" in html_out
 
     def test_html_no_link_without_media_dir(self):

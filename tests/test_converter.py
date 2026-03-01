@@ -152,5 +152,5 @@ class TestConverterZipFlow:
             names = zf.namelist()
             assert any(n.endswith(".txt") for n in names)
             assert "chat.pdf" in names
-            assert "PHOTO.jpg" in names
+            assert "_multimedia/PHOTO.jpg" in names
         converter.cleanup(zip_contents)

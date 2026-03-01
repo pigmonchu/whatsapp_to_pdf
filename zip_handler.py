@@ -46,7 +46,7 @@ class ZipHandler:
             zf.write(txt_path, os.path.basename(txt_path))
             zf.write(pdf_path, os.path.basename(pdf_path))
             for media_path in media_files:
-                zf.write(media_path, os.path.basename(media_path))
+                zf.write(media_path, f"_multimedia/{os.path.basename(media_path)}")
 
     def cleanup(self, zip_contents: ZipContents) -> None:
         if os.path.isdir(zip_contents.temp_dir):
