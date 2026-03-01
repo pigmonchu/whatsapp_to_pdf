@@ -139,45 +139,42 @@ class WhatsAppToPDFApp:
             messagebox.showwarning("Aviso", "Selecciona el dueño del chat.")
             return
 
+        output_path = self._ask_output_path()
+        if not output_path:
+            return
+
+        try:
+            self._set_status("⏳ Generando PDF...")
+            self._root.update_idletasks()
+
+            if self._zip_contents:
+                self._converter.convert_and_package(
+                    self._conversation, owner, self._zip_contents, output_path,
+                )
+            else:
+                self._converter.convert(self._conversation, owner, output_path)
+
+            self._set_status(f"✅ Guardado en: {output_path}")
+            messagebox.showinfo("Listo", "Generado correctamente.")
+        except Exception as e:
+            messagebox.showerror("Error", f"Error generando:\n{e}")
+            self._set_status(f"❌ Error: {e}")
+
+    def _ask_output_path(self) -> str:
         if self._zip_contents:
             stem = Path(self._input_path).stem
-            output_path = filedialog.asksaveasfilename(
+            return filedialog.asksaveasfilename(
                 title="Guardar ZIP con PDF",
                 defaultextension=".zip",
                 filetypes=[("ZIP", "*.zip")],
                 initialfile=f"{stem}_con_pdf.zip",
             )
-            if not output_path:
-                return
-            try:
-                self._set_status("⏳ Generando PDF y empaquetando ZIP...")
-                self._root.update_idletasks()
-                self._converter.convert_and_package(
-                    self._conversation, owner, self._zip_contents, output_path,
-                )
-                self._set_status(f"✅ ZIP guardado en: {output_path}")
-                messagebox.showinfo("Listo", "ZIP con PDF generado correctamente.")
-            except Exception as e:
-                messagebox.showerror("Error", f"Error generando ZIP:\n{e}")
-                self._set_status(f"❌ Error: {e}")
-        else:
-            output_path = filedialog.asksaveasfilename(
-                title="Guardar PDF",
-                defaultextension=".pdf",
-                filetypes=[("PDF", "*.pdf")],
-                initialfile="chat.pdf",
-            )
-            if not output_path:
-                return
-            try:
-                self._set_status("⏳ Generando PDF...")
-                self._root.update_idletasks()
-                self._converter.convert(self._conversation, owner, output_path)
-                self._set_status(f"✅ PDF guardado en: {output_path}")
-                messagebox.showinfo("Listo", "PDF generado correctamente.")
-            except Exception as e:
-                messagebox.showerror("Error", f"Error generando PDF:\n{e}")
-                self._set_status(f"❌ Error: {e}")
+        return filedialog.asksaveasfilename(
+            title="Guardar PDF",
+            defaultextension=".pdf",
+            filetypes=[("PDF", "*.pdf")],
+            initialfile="chat.pdf",
+        )
 
     def _set_status(self, text: str) -> None:
         self._status_label.config(text=text)

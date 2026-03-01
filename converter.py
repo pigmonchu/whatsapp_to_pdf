@@ -36,8 +36,9 @@ class ChatToPdfConverter:
         conversation: ChatConversation,
         owner: str,
         output_path: str,
+        media_dir: str = "",
     ) -> None:
-        self._generator.generate(conversation, owner, output_path)
+        self._generator.generate(conversation, owner, output_path, media_dir)
 
     def convert_and_package(
         self,
@@ -47,7 +48,7 @@ class ChatToPdfConverter:
         output_zip_path: str,
     ) -> None:
         pdf_path = os.path.join(zip_contents.media_dir, "chat.pdf")
-        self._generator.generate(
+        self.convert(
             conversation, owner, pdf_path, zip_contents.media_dir,
         )
         self._zip_handler.repackage(
